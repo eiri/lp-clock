@@ -23,10 +23,11 @@ jobs:
     env:
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ env.RELEASE_TAG }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Check release tag
         run: |
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -44,12 +45,15 @@ jobs:
           fi
           gh release upload "$RELEASE_TAG" dist/lp-clock_macOS_universal.zip dist/checksums.txt --clobber
       - name: Checkout Homebrew tap
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: eiri/homebrew-tap
           token: ${{ secrets.HOMEBREW_TOKEN }}
           path: .tap
+          persist-credentials: false
       - name: Publish cask
+        env:
+          HOMEBREW_TOKEN: ${{ secrets.HOMEBREW_TOKEN }}
         run: |
           mkdir -p .tap/Casks
           cp dist/lp-clock.rb .tap/Casks/lp-clock.rb
@@ -62,4 +66,8 @@ jobs:
           fi
           git commit -m "feat: brew formula update for lp-clock version $RELEASE_TAG"
           git pull --rebase
-          git push
+          # The helper expands the token only when Git calls it, without storing it.
+          # shellcheck disable=SC2016
+          git -c credential.helper= \
+            -c 'credential.helper=!f() { if [ "$1" = get ]; then printf "%s\n" "username=x-access-token" "password=$HOMEBREW_TOKEN"; fi; }; f' \
+            push

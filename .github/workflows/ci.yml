@@ -16,7 +16,9 @@ jobs:
   check:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Check scripts
         run: bash -n build.sh scripts/package-release.sh
       - name: Run tests
