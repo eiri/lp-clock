@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.2](https://github.com/eiri/lp-clock/compare/v0.1.1...v0.1.2) (2026-12-02)
+
+
+### Features
+
+* add interactive digital clock mode ([538ee7c](https://github.com/eiri/lp-clock/commit/538ee7c4033c82a0bf030fbed67ac6266eb7add7))
+
+
+### Bug Fixes
+
+* fix deprecated funcs in brew recepie ([1a1e47d](https://github.com/eiri/lp-clock/commit/1a1e47d76e94b87466f7ed6fbb64f12299732996))
+* quote macOS requirement in generated cask ([9be8378](https://github.com/eiri/lp-clock/commit/9be8378fd7f6e319748d897409d772e66b48c8ac))
+
 ## [0.1.1](https://github.com/eiri/lp-clock/compare/v0.1.0...v0.1.1) (2026-10-30)
 
 
