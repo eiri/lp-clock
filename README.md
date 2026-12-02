@@ -1,9 +1,23 @@
-# Launchpad Binary Clock
+# Launchpad Clock
 
-A menu-bar app to turn Launchpad Mini MK3 into binary clock.
+A menu-bar app that turns Launchpad Mini MK3 into a binary or digital clock.
 Requires macOS 13 or later.
 
-## Outline
+## Digital clock
+
+The top five rows show time. The five rightmost pads in the seventh row select a field, from left to right:
+
+| Field  | Color  |
+| ------ | ------ |
+| Month  | Orange |
+| Day    | Yellow |
+| Hour   | Green  |
+| Minute | Blue   |
+| Second | Violet |
+
+The bottom row selects the digit color: red, orange, yellow, lime, green, cyan, blue, or violet.
+
+## Binary clock
 
 | Column | Field           | Color  |
 | ------ | --------------- | ------ |
