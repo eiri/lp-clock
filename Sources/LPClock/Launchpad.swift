@@ -11,20 +11,38 @@ struct MIDIError: LocalizedError {
 final class Launchpad {
     private var client: MIDIClientRef = 0
     private var port: MIDIPortRef = 0
+    private var inputPort: MIDIPortRef = 0
+    private var source: MIDIEndpointRef = 0
     private var endpoint: MIDIEndpointRef = 0
     private var lastFrame: [UInt8] = []
 
-    init() throws {
+    init(onInput: @escaping @Sendable ([UInt8]) -> Void) throws {
         try check(MIDIClientCreateWithBlock("LP Clock" as CFString, &client, nil), "Create MIDI client")
         do {
             try check(MIDIOutputPortCreate(client, "Clock lights" as CFString, &port), "Create MIDI port")
+            try check(MIDIInputPortCreateWithBlock(client, "Clock controls" as CFString, &inputPort) { packets, _ in
+                var bytes: [UInt8] = []
+                var packet = UnsafeRawPointer(packets)
+                    .advanced(by: MemoryLayout<MIDIPacketList>.offset(of: \.packet)!)
+                    .assumingMemoryBound(to: MIDIPacket.self)
+                for _ in 0..<packets.pointee.numPackets {
+                    let data = UnsafeRawPointer(packet)
+                        .advanced(by: MemoryLayout<MIDIPacket>.offset(of: \.data)!)
+                        .assumingMemoryBound(to: UInt8.self)
+                    bytes += UnsafeBufferPointer(start: data, count: Int(packet.pointee.length))
+                    packet = UnsafePointer(MIDIPacketNext(packet))
+                }
+                onInput(bytes)
+            }, "Create MIDI input")
         } catch {
+            if port != 0 { MIDIPortDispose(port) }
             MIDIClientDispose(client)
             throw error
         }
     }
 
     deinit {
+        MIDIPortDispose(inputPort)
         MIDIPortDispose(port)
         MIDIClientDispose(client)
     }
@@ -32,6 +50,8 @@ final class Launchpad {
     func show(_ frame: ClockFrame) throws -> Bool {
         let destination = findDevice()
         guard destination != 0 else {
+            if source != 0 { MIDIPortDisconnectSource(inputPort, source) }
+            source = 0
             endpoint = 0
             lastFrame = []
             return false
@@ -46,9 +66,21 @@ final class Launchpad {
                 try send(ClockFrame.clearMessage)
             }
 
-            if frame.colors != lastFrame {
-                try send(frame.message)
-                lastFrame = frame.colors
+            // Retry input discovery too: CoreMIDI may announce it after the output.
+            let input = findDevice(input: true)
+            if input != source {
+                if source != 0 { MIDIPortDisconnectSource(inputPort, source) }
+                source = 0
+                if input != 0 {
+                    try check(MIDIPortConnectSource(inputPort, input, nil), "Connect MIDI input")
+                    source = input
+                }
+            }
+
+            let message = frame.message
+            if message != lastFrame {
+                try send(message)
+                lastFrame = message
             }
             return true
         } catch {
@@ -72,14 +104,16 @@ final class Launchpad {
         if let failure { throw failure }
     }
 
-    private func findDevice() -> MIDIEndpointRef {
-        for index in 0..<MIDIGetNumberOfDestinations() {
-            let candidate = MIDIGetDestination(index)
+    private func findDevice(input: Bool = false) -> MIDIEndpointRef {
+        let count = input ? MIDIGetNumberOfSources() : MIDIGetNumberOfDestinations()
+        for index in 0..<count {
+            let candidate = input ? MIDIGetSource(index) : MIDIGetDestination(index)
             var name: Unmanaged<CFString>?
             guard MIDIObjectGetStringProperty(candidate, kMIDIPropertyDisplayName, &name) == noErr,
                   let name else { continue }
             let text = name.takeRetainedValue() as String
-            if text.contains("LPMiniMK3 MIDI In") { return candidate }
+            let match = input ? "LPMiniMK3 MIDI Out" : "LPMiniMK3 MIDI In"
+            if text.contains(match) { return candidate }
         }
         return 0
     }

@@ -8,8 +8,15 @@ struct ClockFrame {
         [UInt8(90 + index), UInt8(index * 10 + 9)]
     }
     let colors: [UInt8]
+    private let gradient: Bool
+
+    init(colors: [UInt8]) {
+        self.colors = colors
+        gradient = false
+    }
 
     init(date: Date, calendar: Calendar = .current) {
+        gradient = true
         let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
         let year = parts.year ?? 0
         let values = [
@@ -26,6 +33,9 @@ struct ClockFrame {
     }
 
     var message: [UInt8] {
+        // Digital controls and digits use the device palette without a gradient.
+        if !gradient { return Self.ledMessage(Array(zip(Self.pads, colors))) }
+
         let hues: [UInt8: [Int]] = [
             0: [0, 0, 0], 5: [127, 0, 0], 9: [127, 48, 0],
             13: [127, 100, 0], 21: [0, 127, 0],
