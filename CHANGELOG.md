@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/eiri/lp-clock/compare/v0.1.2...v0.1.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* update generated cask to current Homebrew DSL ([50dbccc](https://github.com/eiri/lp-clock/commit/50dbccccf9423b668cedec8d88ac7153cd7cf5ec))
+
 ## [0.1.2](https://github.com/eiri/lp-clock/compare/v0.1.1...v0.1.2) (2026-12-02)
 
 
